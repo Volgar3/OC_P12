@@ -12,7 +12,7 @@ class UserView(View):
         print("Création d'un collaborateur")
         name = self.ask_until_valid("Nom complet : ", validators["name"])
         email = self.ask_until_valid("Email : ", validators["email"])
-        group = self.ask_group(groups)
+        group = self.ask_choice("Département", groups)
         password = self.ask_password(validators["password"])
         return {"name": name, "email": email, "password": password, "group": group}
 
@@ -22,54 +22,17 @@ class UserView(View):
         print(f"Modification de « {user.name} » (Entrée pour garder la valeur)")
         name = self.ask_optional("Nom complet", user.name, validators["name"])
         email = self.ask_optional("Email", user.email, validators["email"])
-        group = self.ask_group(groups, current=user.group)
+        group = self.ask_choice("Département", groups, current=user.group)
         password = None
         if self.ask_confirmation("Changer le mot de passe ?"):
             password = self.ask_password(validators["password"])
         return {"name": name, "email": email, "group": group, "password": password}
 
-    def ask_until_valid(self, prompt, validate):
-        """Redemande la saisie tant que `validate` la refuse, puis la retourne."""
-        while True:
-            value = input(prompt).strip()
-            try:
-                validate(value)
-                return value
-            except ValidationError as error:
-                self.show_error(error)
-
-    def ask_optional(self, label, current, validate):
-        """Comme ask_until_valid, mais Entrée seule retourne la valeur actuelle."""
-        while True:
-            value = input(f"{label} [{current}] : ").strip()
-            if not value:
-                return current
-            try:
-                validate(value)
-                return value
-            except ValidationError as error:
-                self.show_error(error)
-
-    def ask_group(self, groups, current=None):
-        """Affiche les départements numérotés et retourne celui choisi (Entrée seule
-        garde `current` s'il est fourni)."""
-        for number, group in enumerate(groups, start=1):
-            print(f"  {number}. {group.name}")
-        prompt = "Département (numéro)"
-        if current:
-            prompt += f" [{current.name}]"
-        while True:
-            choice = input(f"{prompt} : ").strip()
-            if current and not choice:
-                return current
-            if choice.isdigit() and 1 <= int(choice) <= len(groups):
-                return groups[int(choice) - 1]
-            self.show_error(f"entrez un numéro entre 1 et {len(groups)}.")
-
     def ask_password(self, validate):
         """Demande le mot de passe (sans l'afficher) jusqu'à ce qu'il soit valide et
         confirmé à l'identique."""
-        while True:
+        is_valid = False
+        while not is_valid:
             password = getpass("Mot de passe : ")
             try:
                 validate(password)
@@ -77,16 +40,14 @@ class UserView(View):
                 self.show_error(error)
                 continue
             if password == getpass("Confirmer le mot de passe : "):
-                return password
-            self.show_error("les mots de passe ne correspondent pas.")
+                is_valid = True
+            else:
+                self.show_error("les mots de passe ne correspondent pas.")
+        return password
 
     def ask_email(self):
         """Demande l'email du collaborateur à modifier ou supprimer."""
         return input("Email du collaborateur : ").strip()
-
-    def ask_confirmation(self, question):
-        """Pose une question oui/non ; seul « Y » (ou « y ») vaut oui."""
-        return input(f"{question} (Y/N) : ").strip().lower() == "y"
 
     def show_user_created(self, user):
         print(f"Collaborateur « {user.name} » créé (pole : {user.group.name}).")

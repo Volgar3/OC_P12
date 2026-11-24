@@ -3,20 +3,23 @@
 from sqlalchemy import select
 
 from crm.managers.base import Manager
-from crm.models import User
+from crm.models import Group, User
 from crm.security import hash_password
 
 
 class UserManager(Manager):
     """Lecture et écriture des collaborateurs."""
 
-    def get_by_id(self, user_id):
-        """Retourne le collaborateur ayant cet id, ou None."""
-        return self.session.get(User, user_id)
+    model = User
 
     def get_by_email(self, email):
         """Retourne le collaborateur ayant cet email, ou None."""
         return self.session.scalars(select(User).where(User.email == email)).first()
+
+    def get_by_group(self, group_name):
+        """Retourne les collaborateurs du département `group_name`, par nom."""
+        query = select(User).join(User.group).where(Group.name == group_name)
+        return self.session.scalars(query.order_by(User.name)).all()
 
     def has_any(self):
         """Retourne True s'il existe au moins un collaborateur."""

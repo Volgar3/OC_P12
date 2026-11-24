@@ -138,17 +138,29 @@ Les commandes de session sont au premier niveau, les autres sont rangées par en
 | `user update` | Modifier un collaborateur (département, mot de passe…) | gestion |
 | `user delete` | Supprimer un collaborateur | gestion |
 | `client list` | Afficher tous les clients | tous |
+| `client create` | Créer un client (associé au commercial connecté) | commercial |
+| `client update` | Modifier un de ses clients | commercial |
 | `contract list` | Afficher tous les contrats | tous |
 | `contract unsigned` | Contrats non signés | tous |
 | `contract unpaid` | Contrats pas entièrement payés | tous |
+| `contract create` | Créer un contrat pour un client | gestion |
+| `contract update` | Modifier un contrat, client compris (commercial : ceux de ses clients) | gestion, commercial |
 | `event list` | Afficher tous les événements | tous |
 | `event no-support` | Événements sans support associé | tous |
 | `event mine` | Mes événements (dont je suis le support) | tous |
+| `event create` | Créer un événement pour un de ses clients, contrat signé | commercial |
+| `event update` | Modifier un événement dont on est le support | support |
+| `event assign` | Associer un collaborateur support à un événement | gestion |
 
 `user create` demande le nom, l'email, le département (gestion, commercial ou support)
 et le mot de passe (saisi deux fois, sans affichage). Le mot de passe est enregistré
 haché avec Argon2. **Le tout premier compte peut être créé sans être connecté : créez un
 collaborateur du département gestion**, c'est lui qui gérera ensuite les autres comptes.
+
+Les clients, contrats et événements se désignent par leur numéro, affiché `#12` dans
+les listes. Chaque saisie est vérifiée avant l'écriture en base (email, téléphone,
+montants, dates `jj/mm/aaaa hh:mm`, nombre de participants…) et redemandée si elle est
+invalide ; en modification, Entrée seule garde la valeur actuelle.
 
 ## Sécurité
 

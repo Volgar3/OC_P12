@@ -32,27 +32,34 @@ ENTITY_COMMANDS = {
     ),
     "client": (
         ClientController,
-        "consulter les clients",
+        "gérer les clients",
         {
             "list": ("list_clients", "afficher tous les clients"),
+            "create": ("create_client", "créer un client (dont je suis le commercial)"),
+            "update": ("update_client", "modifier un de mes clients"),
         },
     ),
     "contract": (
         ContractController,
-        "consulter les contrats",
+        "gérer les contrats",
         {
             "list": ("list_contracts", "afficher tous les contrats"),
             "unsigned": ("list_unsigned", "contrats non signés"),
             "unpaid": ("list_not_fully_paid", "contrats pas entièrement payés"),
+            "create": ("create_contract", "créer un contrat pour un client"),
+            "update": ("update_contract", "modifier un contrat (client compris)"),
         },
     ),
     "event": (
         EventController,
-        "consulter les événements",
+        "gérer les événements",
         {
             "list": ("list_events", "afficher tous les événements"),
             "no-support": ("list_without_support", "événements sans support"),
             "mine": ("list_mine", "mes événements (dont je suis le support)"),
+            "create": ("create_event", "créer un événement (contrat signé)"),
+            "update": ("update_event", "modifier un de mes événements"),
+            "assign": ("assign_support", "associer un support à un événement"),
         },
     ),
 }

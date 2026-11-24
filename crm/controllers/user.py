@@ -1,14 +1,12 @@
 """Logique métier des collaborateurs : relie la vue et les managers."""
 
-import re
-
 from crm.controllers.base import Controller, require_permission
 from crm.exceptions import ValidationError
 from crm.managers.group import GroupManager
 from crm.security import verify_password
 from crm.views.user import UserView
 
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+NAME_MAX_LENGTH = 100
 PASSWORD_MIN_LENGTH = 8
 MAX_LOGIN_ATTEMPTS = 3
 
@@ -126,25 +124,27 @@ class UserController(Controller):
         return user
 
     def validate_name(self, name):
-        """Lève ValidationError si le nom est vide."""
-        if not name:
-            raise ValidationError("le nom est obligatoire.")
+        """Lève ValidationError si le nom est vide ou trop long, sinon le
+        retourne."""
+        return self.validate_text(name, "le nom", NAME_MAX_LENGTH)
 
     def validate_email(self, email, user=None):
         """Lève ValidationError si l'email est mal formé ou déjà utilisé par un
-        autre collaborateur que `user`."""
-        if not EMAIL_PATTERN.match(email):
-            raise ValidationError(f"« {email} » n'est pas un email valide.")
+        autre collaborateur que `user`, sinon le retourne."""
+        self.validate_email_format(email)
         owner = self.users.get_by_email(email)
         if owner and owner is not user:
             raise ValidationError(f"l'email « {email} » est déjà utilisé.")
+        return email
 
     def validate_password(self, password):
-        """Lève ValidationError si le mot de passe est trop court."""
+        """Lève ValidationError si le mot de passe est trop court, sinon le
+        retourne."""
         if len(password) < PASSWORD_MIN_LENGTH:
             raise ValidationError(
                 f"le mot de passe doit faire au moins {PASSWORD_MIN_LENGTH} caractères."
             )
+        return password
 
     def login(self):
         """Demande les identifiants à la vue (au plus MAX_LOGIN_ATTEMPTS fois), les

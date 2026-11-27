@@ -79,6 +79,14 @@ class UserView(View):
         password = getpass("Mot de passe : ")
         return email, password
 
+    def ask_change_account(self, user):
+        """Signale la session déjà ouverte et demande s'il faut changer de compte."""
+        self.show_message(
+            f"Vous êtes déjà connecté : {user.name} (pole : {user.group.name}).",
+            style="yellow",
+        )
+        return self.ask_confirmation("Se connecter avec un autre compte ?")
+
     def show_logged_in(self, user):
         self.show_success(f"Bienvenue {user.name} (pole : {user.group.name}).")
 

@@ -1,7 +1,7 @@
 """Logique métier des collaborateurs : relie la vue et les managers."""
 
 from crm.controllers.base import Controller, require_permission
-from crm.exceptions import ValidationError
+from crm.exceptions import AuthenticationError, ValidationError
 from crm.managers.group import GroupManager
 from crm.security import verify_password
 from crm.sentry import log_event
@@ -164,7 +164,12 @@ class UserController(Controller):
 
     def login(self):
         """Demande les identifiants à la vue (au plus MAX_LOGIN_ATTEMPTS fois), les
-        vérifie puis crée le token."""
+        vérifie puis crée le token.
+
+        Si une session est déjà ouverte, le signale et ne continue que si
+        l'utilisateur veut changer de compte."""
+        if self.is_logged_in() and not self.view.ask_change_account(self.current_user):
+            return None
         for attempt in range(1, MAX_LOGIN_ATTEMPTS + 1):
             email, password = self.view.login()
             user = self.users.get_by_email(email)
@@ -181,6 +186,15 @@ class UserController(Controller):
         self.tokens.save(token)
         self.view.show_logged_in(user)
         return token
+
+    def is_logged_in(self):
+        """Retourne True si un token valide existe (et garde le collaborateur dans
+        `self.current_user`)."""
+        try:
+            self.current_user = self.get_current_user()
+        except AuthenticationError:
+            return False
+        return True
 
     def logout(self):
         """Supprime le token : il faudra se reconnecter."""

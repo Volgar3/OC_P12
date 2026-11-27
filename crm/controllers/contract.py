@@ -6,6 +6,7 @@ from crm.controllers.base import Controller, require_permission
 from crm.exceptions import ValidationError
 from crm.managers.client import ClientManager
 from crm.managers.contract import ContractManager
+from crm.sentry import log_event
 from crm.views.contract import ContractView
 
 AMOUNT_MAX = Decimal("99999999.99")
@@ -65,6 +66,8 @@ class ContractController(Controller):
         except ValidationError as error:
             self.view.show_error(error)
             return None
+        if contract.is_signed:
+            self.log_signature(contract)
         self.view.show_contract_created(contract)
         return contract
 
@@ -102,11 +105,14 @@ class ContractController(Controller):
                 "remaining": self.validate_remaining,
             },
         )
+        was_signed = contract.is_signed
         try:
             contract = self.change(contract, **data)
         except ValidationError as error:
             self.view.show_error(error)
             return None
+        if contract.is_signed and not was_signed:
+            self.log_signature(contract)
         self.view.show_contract_updated(contract)
         return contract
 
@@ -116,6 +122,16 @@ class ContractController(Controller):
         self.check_amounts(total_amount, remaining_amount)
         return self.contracts.update(
             contract, client, total_amount, remaining_amount, is_signed
+        )
+
+    def log_signature(self, contract):
+        """Journalise dans Sentry la signature du contrat et son auteur."""
+        log_event(
+            "Contrat signé",
+            contract_id=contract.id,
+            client_id=contract.client.id,
+            total_amount=str(contract.total_amount),
+            author_id=self.current_user.id,
         )
 
     def check_client_access(self, client):

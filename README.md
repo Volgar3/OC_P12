@@ -16,6 +16,7 @@ collaborateur (gestion, commercial, support).
 - SQLAlchemy 2 (ORM) et psycopg 3 (driver PostgreSQL)
 - Argon2 (hachage des mots de passe)
 - click (commandes) et rich (tableaux et couleurs dans le terminal)
+- Sentry (journalisation des erreurs et des événements importants)
 - python-dotenv (configuration par variables d'environnement)
 
 ## Installation
@@ -60,6 +61,8 @@ cp .env.example .env
 | `DB_OWNER_USER`, `DB_OWNER_PASSWORD` | Compte **propriétaire** de la base, créé par `init_db.py` avec ce mot de passe. Sert uniquement à créer les tables. |
 | `DB_APP_USER`, `DB_APP_PASSWORD` | Compte **applicatif**, créé par `init_db.py` avec ce mot de passe. Utilisé par le CRM, avec des droits limités. |
 | `JWT_SECRET` | Clé secrète qui **signe** les jetons de connexion : un jeton modifié ou fabriqué sans elle est refusé. À générer (voir ci-dessous) et à ne jamais partager. |
+| `SENTRY_DSN` | Adresse du projet Sentry (sentry.io > *Settings* > *Client Keys (DSN)*). **Facultatif** : vide, la journalisation est désactivée. Secret : ne jamais l'écrire dans le code. |
+| `SENTRY_ENVIRONMENT` | Environnement affiché dans Sentry (`development` par défaut, `production`…). |
 
 Choisissez des mots de passe robustes pour les comptes propriétaire et applicatif :
 c'est `init_db.py` qui crée ces comptes avec les mots de passe que vous inscrivez ici.
@@ -178,6 +181,10 @@ invalide ; en modification, Entrée seule garde la valeur actuelle.
 - **Cohérence des données** : contraintes vérifiées par PostgreSQL (montant restant
   compris entre 0 et le montant total, date de fin après la date de début, nombre de
   participants positif).
+- **Journalisation (Sentry)** : les exceptions inattendues, la création, la
+  modification et la suppression d'un collaborateur, et la signature d'un contrat sont
+  envoyées à Sentry. Seuls des identifiants sont transmis (aucun mot de passe, email ni
+  nom), et le DSN est lu depuis le `.env`.
 
 ## Rôles et permissions
 

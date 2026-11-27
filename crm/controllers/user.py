@@ -4,6 +4,7 @@ from crm.controllers.base import Controller, require_permission
 from crm.exceptions import ValidationError
 from crm.managers.group import GroupManager
 from crm.security import verify_password
+from crm.sentry import log_event
 from crm.views.user import UserView
 
 NAME_MAX_LENGTH = 100
@@ -45,6 +46,7 @@ class UserController(Controller):
         except ValidationError as error:
             self.view.show_error(error)
             return None
+        self.log_user_event("Collaborateur créé", user)
         self.view.show_user_created(user)
         return user
 
@@ -76,6 +78,7 @@ class UserController(Controller):
         except ValidationError as error:
             self.view.show_error(error)
             return None
+        self.log_user_event("Collaborateur modifié", user)
         self.view.show_user_updated(user)
         return user
 
@@ -111,12 +114,25 @@ class UserController(Controller):
         if not self.view.ask_confirmation(question):
             return None
         name = user.name
+        self.log_user_event("Collaborateur supprimé", user)
         self.users.delete(user)
         self.view.show_user_deleted(name)
         return name
 
+    def log_user_event(self, message, user):
+        """Journalise dans Sentry une action sur le compte `user` et son auteur
+        (aucun auteur pour le tout premier compte)."""
+        author = self.current_user
+        log_event(
+            message,
+            user_id=user.id,
+            department=user.group.name,
+            author_id=author.id if author else None,
+        )
+
     def find_user(self):
         """Demande l'email d'un collaborateur à la vue et le retourne, ou None."""
+        self.view.show_users(self.users.get_all())
         email = self.view.ask_email()
         user = self.users.get_by_email(email)
         if user is None:

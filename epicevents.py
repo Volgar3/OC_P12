@@ -12,6 +12,8 @@ from crm.controllers.contract import ContractController
 from crm.controllers.event import EventController
 from crm.controllers.user import UserController
 from crm.database import Session
+from crm.sentry import init_sentry, is_active, log_exception
+from crm.views.base import View
 
 # Commandes de session, au premier niveau : nom -> (contrôleur, méthode, aide)
 SESSION_COMMANDS = {
@@ -70,8 +72,15 @@ def make_command(name, controller, method, help_text):
     sur un nouveau `controller`."""
 
     def run():
-        with Session() as session:
-            getattr(controller(session), method)()
+        try:
+            with Session() as session:
+                getattr(controller(session), method)()
+        except Exception as error:
+            if not is_active():
+                raise
+            log_exception(error)
+            View().show_error("erreur inattendue, elle a été signalée à l'équipe.")
+            raise SystemExit(1) from None
 
     return click.Command(name, callback=run, help=help_text)
 
@@ -96,4 +105,5 @@ def build_cli():
 
 
 if __name__ == "__main__":
+    init_sentry()
     build_cli()(prog_name="epicevents")

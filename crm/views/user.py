@@ -3,9 +3,18 @@ from getpass import getpass
 from crm.exceptions import ValidationError
 from crm.views.base import View
 
+USER_COLUMNS = ("N°", "Nom", "Email", "Département")
+
 
 class UserView(View):
     """Écrans des collaborateurs."""
+
+    def show_users(self, users, title="Collaborateurs"):
+        self.show_list(title, users, USER_COLUMNS, self.user_row)
+
+    def user_row(self, user):
+        """Retourne les cellules du collaborateur, dans l'ordre de USER_COLUMNS."""
+        return (user.id, user.name, user.email, user.group.name)
 
     def ask_new_user(self, groups, validators):
         """Demande les informations d'un nouveau collaborateur et les retourne."""

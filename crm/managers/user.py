@@ -12,6 +12,10 @@ class UserManager(Manager):
 
     model = User
 
+    def get_all(self):
+        """Retourne tous les collaborateurs, triés par nom."""
+        return self.session.scalars(select(User).order_by(User.name)).all()
+
     def get_by_email(self, email):
         """Retourne le collaborateur ayant cet email, ou None."""
         return self.session.scalars(select(User).where(User.email == email)).first()

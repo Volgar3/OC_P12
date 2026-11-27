@@ -15,6 +15,7 @@ collaborateur (gestion, commercial, support).
 - PostgreSQL (testé avec la version 18)
 - SQLAlchemy 2 (ORM) et psycopg 3 (driver PostgreSQL)
 - Argon2 (hachage des mots de passe)
+- click (commandes) et rich (tableaux et couleurs dans le terminal)
 - python-dotenv (configuration par variables d'environnement)
 
 ## Installation
@@ -170,6 +171,8 @@ invalide ; en modification, Entrée seule garde la valeur actuelle.
 - **Aucun secret dans le code** : identifiants lus depuis le `.env`, ignoré par Git.
 - **Mots de passe des collaborateurs** : jamais stockés en clair, uniquement leur
   empreinte Argon2id salée (`security.py`).
+- **Affichage** : les données sont affichées en texte brut par rich ; un nom contenant
+  des balises de style (`[red]`…) s'affiche tel quel au lieu d'être interprété.
 - **Injections SQL** : toutes les requêtes passent par l'ORM SQLAlchemy ou par des
   requêtes paramétrées.
 - **Cohérence des données** : contraintes vérifiées par PostgreSQL (montant restant

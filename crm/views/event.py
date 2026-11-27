@@ -1,10 +1,23 @@
 """Saisie et affichage liés aux événements (aucune logique métier ici)."""
 
+from rich.text import Text
+
 from crm.exceptions import ValidationError
 from crm.views.base import DATE_FORMAT, View
 from crm.views.contract import ContractView
 
 DATE_HINT = "jj/mm/aaaa hh:mm"
+EVENT_COLUMNS = (
+    "N°",
+    "Nom",
+    "Contrat",
+    "Client",
+    "Début",
+    "Fin",
+    "Lieu",
+    "Participants",
+    "Support",
+)
 
 
 class EventView(View):
@@ -18,22 +31,29 @@ class EventView(View):
         self.contract_view.show_contracts(contracts, title)
 
     def show_events(self, events, title="Liste des événements"):
-        self.show_list(title, events, self.format_event)
+        self.show_list(title, events, EVENT_COLUMNS, self.event_row)
 
-    def format_event(self, event):
-        """Retourne une ligne décrivant l'événement."""
-        support = event.support_contact.name if event.support_contact else "aucun"
+    def event_row(self, event):
+        """Retourne les cellules de l'événement, dans l'ordre de EVENT_COLUMNS."""
+        if event.support_contact:
+            support = event.support_contact.name
+        else:
+            support = Text("aucun", style="yellow")
         return (
-            f"#{event.id} {event.name} | contrat #{event.contract.id} "
-            f"(client : {event.contract.client.name}) | "
-            f"du {event.event_start_date:{DATE_FORMAT}} "
-            f"au {event.event_end_date:{DATE_FORMAT}} -> {event.location} "
-            f"{event.attendees} participants / support : {support}"
+            event.id,
+            event.name,
+            event.contract.id,
+            event.contract.client.name,
+            f"{event.event_start_date:{DATE_FORMAT}}",
+            f"{event.event_end_date:{DATE_FORMAT}}",
+            event.location,
+            event.attendees,
+            support,
         )
 
     def ask_new_event(self, contract, validators):
         """Demande les informations d'un nouvel événement et les retourne."""
-        print(f"Création d'un événement (contrat #{contract.id})")
+        self.show_title(f"Création d'un événement (contrat n° {contract.id})")
         name = self.ask_until_valid("Nom : ", validators["name"])
         start = self.ask_until_valid(f"Début ({DATE_HINT}) : ", validators["start"])
         end = self.ask_until_valid(f"Fin ({DATE_HINT}) : ", validators["end"], start)
@@ -52,7 +72,8 @@ class EventView(View):
     def ask_event_changes(self, event, validators):
         """Demande les nouvelles valeurs d'un événement (Entrée seule garde la
         valeur actuelle) et les retourne."""
-        print(f"Modification de « {event.name} » (Entrée pour garder la valeur)")
+        self.show_title(f"Modification de « {event.name} »")
+        self.show_message("Entrée seule garde la valeur actuelle.", style="dim")
         name = self.ask_optional("Nom", event.name, validators["name"])
         start = self.ask_optional(
             "Début",
@@ -73,7 +94,7 @@ class EventView(View):
             "Participants", event.attendees, validators["attendees"]
         )
         notes = event.notes
-        print(f"Notes actuelles :\n{notes or '(aucune)'}")
+        self.show_message(f"Notes actuelles :\n{notes or '(aucune)'}")
         if self.ask_confirmation("Changer les notes ?"):
             notes = self.ask_notes(validators["notes"])
         return {
@@ -90,7 +111,7 @@ class EventView(View):
         jusqu'à ce qu'elles soient valides."""
         is_valid = False
         while not is_valid:
-            print("Notes (ligne vide pour terminer) :")
+            self.show_message("Notes (ligne vide pour terminer) :")
             lines = []
             while line := input().rstrip():
                 lines.append(line)
@@ -102,13 +123,13 @@ class EventView(View):
         return notes
 
     def show_event_created(self, event):
-        print(f"Événement « {event.name} » créé (n° {event.id}).")
+        self.show_success(f"Événement « {event.name} » créé (n° {event.id}).")
 
     def show_event_updated(self, event):
-        print(f"Événement « {event.name} » modifié.")
+        self.show_success(f"Événement « {event.name} » modifié.")
 
     def show_support_assigned(self, event):
-        print(
+        self.show_success(
             f"« {event.support_contact.name} » est le support de "
             f"l'événement « {event.name} »."
         )

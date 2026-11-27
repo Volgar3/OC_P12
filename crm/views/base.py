@@ -1,27 +1,51 @@
-"""Classe mère des vues : la saisie et l'affichage communs à tous les écrans."""
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
 
 from crm.exceptions import ValidationError
 
 DATE_FORMAT = "%d/%m/%Y %H:%M"
+DAY_FORMAT = "%d/%m/%Y"
 
 
 class View:
     """Saisie et affichage partagés par toutes les vues."""
 
+    console = Console()
+
+    def show_message(self, message, style=None):
+        self.console.print(message, style=style, markup=False, highlight=False)
+
+    def show_success(self, message):
+        self.show_message(message, style="bold green")
+
     def show_error(self, message):
-        print(f"Erreur : {message}")
+        self.show_message(f"Erreur : {message}", style="bold red")
 
     def show_title(self, title):
-        print(f"\n=== {title} ===")
+        self.console.print()
+        self.console.rule(Text(title, style="bold cyan"))
 
-    def show_list(self, title, items, format_item):
-        """Affiche le titre puis une ligne par élément, mise en forme par
-        `format_item` (ou « Aucun résultat. » si la liste est vide)."""
-        self.show_title(title)
+    def show_list(self, title, items, columns, to_row):
+        """Affiche `items` dans un tableau : une colonne par nom de `columns`, une
+        ligne par élément, dont les cellules sont données par `to_row` (ou
+        « Aucun résultat. » si la liste est vide)."""
         if not items:
-            print("Aucun résultat.")
+            self.show_title(title)
+            self.show_message("Aucun résultat.", style="yellow")
+            return
+        table = Table(title=Text(title, style="bold cyan"), header_style="bold")
+        for column in columns:
+            table.add_column(column)
         for item in items:
-            print(format_item(item))
+            table.add_row(*[self.cell(value) for value in to_row(item)])
+        self.console.print()
+        self.console.print(table)
+
+    def cell(self, value):
+        """Retourne `value` en texte brut pour le tableau (un `Text` déjà mis en
+        forme est gardé tel quel)."""
+        return value if isinstance(value, Text) else Text(str(value))
 
     def ask_until_valid(self, prompt, validate, *args):
         """Redemande la saisie tant que `validate` la refuse, puis retourne la
@@ -57,7 +81,7 @@ class View:
         """Affiche `items` numérotés (par leur nom) et retourne celui choisi
         (Entrée seule garde `current` s'il est fourni)."""
         for number, item in enumerate(items, start=1):
-            print(f"  {number}. {item.name}")
+            self.show_message(f"  {number}. {item.name}")
         prompt = f"{label} (numéro)"
         if current:
             prompt += f" [{current.name}]"
@@ -83,5 +107,5 @@ class View:
         return answer == "y"
 
     def ask_id(self, label):
-        """Demande le numéro d'un élément (affiché « #12 » dans les listes)."""
+        """Demande le numéro d'un élément (affiché dans la colonne « N° »)."""
         return input(f"N° {label} : ").strip().lstrip("#")

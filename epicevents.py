@@ -5,7 +5,7 @@ Usage :
     python epicevents.py <entité> <action>      (ex. : user create)
 """
 
-import argparse
+import click
 
 from crm.controllers.client import ClientController
 from crm.controllers.contract import ContractController
@@ -65,32 +65,35 @@ ENTITY_COMMANDS = {
 }
 
 
-def build_parser():
-    """Construit le parser : les commandes de session puis un sous-parser par
-    entité ; chaque commande retient le contrôleur et la méthode à appeler."""
-    parser = argparse.ArgumentParser(prog="epicevents", description="CRM Epic Events")
-    commands = parser.add_subparsers(dest="command", required=True)
+def make_command(name, controller, method, help_text):
+    """Retourne une commande click qui ouvre une session puis appelle `method`
+    sur un nouveau `controller`."""
 
+    def run():
+        with Session() as session:
+            getattr(controller(session), method)()
+
+    return click.Command(name, callback=run, help=help_text)
+
+
+def build_cli():
+    """Construit la CLI : les commandes de session puis un groupe par entité."""
+    cli = click.Group(
+        "epicevents",
+        help="CRM Epic Events",
+        context_settings={"help_option_names": ["-h", "--help"]},
+    )
     for name, (controller, method, help_text) in SESSION_COMMANDS.items():
-        command = commands.add_parser(name, help=help_text)
-        command.set_defaults(controller=controller, method=method)
+        cli.add_command(make_command(name, controller, method, help_text))
 
     for entity, (controller, help_text, actions) in ENTITY_COMMANDS.items():
-        entity_parser = commands.add_parser(entity, help=help_text)
-        entity_actions = entity_parser.add_subparsers(dest="action", required=True)
+        group = click.Group(entity, help=help_text)
         for action, (method, action_help) in actions.items():
-            command = entity_actions.add_parser(action, help=action_help)
-            command.set_defaults(controller=controller, method=method)
+            group.add_command(make_command(action, controller, method, action_help))
+        cli.add_command(group)
 
-    return parser
-
-
-def main():
-    args = build_parser().parse_args()
-    with Session() as session:
-        controller = args.controller(session)
-        getattr(controller, args.method)()
+    return cli
 
 
 if __name__ == "__main__":
-    main()
+    build_cli()(prog_name="epicevents")

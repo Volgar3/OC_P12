@@ -9,7 +9,7 @@ class UserView(View):
 
     def ask_new_user(self, groups, validators):
         """Demande les informations d'un nouveau collaborateur et les retourne."""
-        print("Création d'un collaborateur")
+        self.show_title("Création d'un collaborateur")
         name = self.ask_until_valid("Nom complet : ", validators["name"])
         email = self.ask_until_valid("Email : ", validators["email"])
         group = self.ask_choice("Département", groups)
@@ -19,7 +19,8 @@ class UserView(View):
     def ask_user_changes(self, user, groups, validators):
         """Demande les nouvelles valeurs d'un collaborateur (Entrée seule garde la
         valeur actuelle) et les retourne ; `password` vaut None s'il ne change pas."""
-        print(f"Modification de « {user.name} » (Entrée pour garder la valeur)")
+        self.show_title(f"Modification de « {user.name} »")
+        self.show_message("Entrée seule garde la valeur actuelle.", style="dim")
         name = self.ask_optional("Nom complet", user.name, validators["name"])
         email = self.ask_optional("Email", user.email, validators["email"])
         group = self.ask_choice("Département", groups, current=user.group)
@@ -50,23 +51,27 @@ class UserView(View):
         return input("Email du collaborateur : ").strip()
 
     def show_user_created(self, user):
-        print(f"Collaborateur « {user.name} » créé (pole : {user.group.name}).")
+        self.show_success(
+            f"Collaborateur « {user.name} » créé (pole : {user.group.name})."
+        )
 
     def show_user_updated(self, user):
-        print(f"Collaborateur « {user.name} » modifié (pole : {user.group.name}).")
+        self.show_success(
+            f"Collaborateur « {user.name} » modifié (pole : {user.group.name})."
+        )
 
     def show_user_deleted(self, name):
-        print(f"Collaborateur « {name} » supprimé.")
+        self.show_success(f"Collaborateur « {name} » supprimé.")
 
     def login(self):
         """Demande l'email et le mot de passe (sans l'afficher) et les retourne."""
-        print("Connexion")
+        self.show_title("Connexion")
         email = input("Email : ").strip()
         password = getpass("Mot de passe : ")
         return email, password
 
     def show_logged_in(self, user):
-        print(f"Bienvenue {user.name} (pole : {user.group.name}).")
+        self.show_success(f"Bienvenue {user.name} (pole : {user.group.name}).")
 
     def show_logged_out(self):
-        print("Vous êtes déconnecté.")
+        self.show_success("Vous êtes déconnecté.")

@@ -1,25 +1,41 @@
 """Saisie et affichage liés aux clients (aucune logique métier ici)."""
 
-from crm.views.base import View
+from crm.views.base import DAY_FORMAT, View
+
+CLIENT_COLUMNS = (
+    "N°",
+    "Nom",
+    "Entreprise",
+    "Email",
+    "Téléphone",
+    "Commercial",
+    "Créé le",
+    "Mis à jour le",
+)
 
 
 class ClientView(View):
     """Écrans des clients."""
 
     def show_clients(self, clients, title="Liste des clients"):
-        self.show_list(title, clients, self.format_client)
+        self.show_list(title, clients, CLIENT_COLUMNS, self.client_row)
 
-    def format_client(self, client):
-        """Retourne une ligne décrivant le client."""
+    def client_row(self, client):
+        """Retourne les cellules du client, dans l'ordre de CLIENT_COLUMNS."""
         return (
-            f"#{client.id} {client.name} ({client.enterprise_name}) | "
-            f"{client.email} | {client.telephone} | "
-            f"commercial : {client.commercial_contact.name}"
+            client.id,
+            client.name,
+            client.enterprise_name,
+            client.email,
+            client.telephone,
+            client.commercial_contact.name,
+            f"{client.created_at:{DAY_FORMAT}}",
+            f"{client.updated_at:{DAY_FORMAT}}",
         )
 
     def ask_new_client(self, validators):
         """Demande les informations d'un nouveau client et les retourne."""
-        print("Création d'un client")
+        self.show_title("Création d'un client")
         name = self.ask_until_valid("Nom complet : ", validators["name"])
         email = self.ask_until_valid("Email : ", validators["email"])
         telephone = self.ask_until_valid("Téléphone : ", validators["telephone"])
@@ -36,7 +52,8 @@ class ClientView(View):
     def ask_client_changes(self, client, validators):
         """Demande les nouvelles valeurs d'un client (Entrée seule garde la valeur
         actuelle) et les retourne."""
-        print(f"Modification de « {client.name} » (Entrée pour garder la valeur)")
+        self.show_title(f"Modification de « {client.name} »")
+        self.show_message("Entrée seule garde la valeur actuelle.", style="dim")
         name = self.ask_optional("Nom complet", client.name, validators["name"])
         email = self.ask_optional("Email", client.email, validators["email"])
         telephone = self.ask_optional(
@@ -53,7 +70,7 @@ class ClientView(View):
         }
 
     def show_client_created(self, client):
-        print(f"Client « {client.name} » créé (n° {client.id}).")
+        self.show_success(f"Client « {client.name} » créé (n° {client.id}).")
 
     def show_client_updated(self, client):
-        print(f"Client « {client.name} » modifié.")
+        self.show_success(f"Client « {client.name} » modifié.")

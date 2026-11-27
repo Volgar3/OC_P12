@@ -5,9 +5,10 @@ entreprise d'organisation d'événements. Elle permet de gérer de façon sécur
 les contrats et les événements, avec des droits différents selon le département du
 collaborateur (gestion, commercial, support).
 
-> Projet en cours de développement : la base de données, les modèles et le hachage des
-> mots de passe sont en place. L'authentification, les opérations CRUD et l'interface
-> en ligne de commande sont à venir.
+Fonctionnalités : connexion sécurisée (mots de passe hachés, jeton JWT d'une heure),
+permissions par département, lecture filtrée, création et modification des clients,
+contrats et événements, gestion des collaborateurs, affichage en tableaux et
+journalisation des erreurs avec Sentry.
 
 ## Technologies
 
@@ -124,6 +125,17 @@ le fichier `pg_hba.conf` (son emplacement s'obtient avec `psql postgres -c 'SHOW
 puis redémarrer PostgreSQL. Pensez à définir d'abord un mot de passe pour le
 super-utilisateur (`\password` dans `psql`) et à le reporter dans `DB_ADMIN_PASSWORD`.
 
+### Dépannage
+
+- **« Connexion à PostgreSQL impossible »** : le serveur n'est pas démarré
+  (`brew services list` sur macOS) ou les identifiants du `.env` sont faux.
+- **PostgreSQL refuse de démarrer** (état `error`, journal :
+  `lock file "postmaster.pid" already exists`) : après un redémarrage brutal du Mac,
+  un ancien verrou est resté. Vérifier qu'aucun PostgreSQL ne tourne
+  (`pgrep -fl postgres` ne doit rien afficher), puis supprimer
+  `$(brew --prefix)/var/postgresql@18/postmaster.pid` et relancer
+  `brew services restart postgresql@18`.
+
 ## Utilisation
 
 ```bash
@@ -161,10 +173,23 @@ et le mot de passe (saisi deux fois, sans affichage). Le mot de passe est enregi
 haché avec Argon2. **Le tout premier compte peut être créé sans être connecté : créez un
 collaborateur du département gestion**, c'est lui qui gérera ensuite les autres comptes.
 
-Les clients, contrats et événements se désignent par leur numéro, affiché `#12` dans
-les listes. Chaque saisie est vérifiée avant l'écriture en base (email, téléphone,
+Les clients, contrats et événements se désignent par leur numéro (colonne « N° » des
+tableaux) : la liste des éléments que vous pouvez choisir s'affiche avant la question. Chaque saisie est vérifiée avant l'écriture en base (email, téléphone,
 montants, dates `jj/mm/aaaa hh:mm`, nombre de participants…) et redemandée si elle est
 invalide ; en modification, Entrée seule garde la valeur actuelle.
+
+### Données de démonstration (facultatif)
+
+Pour essayer l'application sans tout saisir, ce script ajoute des collaborateurs de
+chaque département, 5 clients, 5 contrats et 5 événements, chacun illustrant un cas
+différent (contrat non signé, événement sans support…) :
+
+```bash
+python -m scripts.test_data            # --reset pour les supprimer et les recréer
+```
+
+Comptes créés (mot de passe `Test1234`) : `gestion@test.io`, `commercial1@test.io`,
+`commercial2@test.io`, `support1@test.io`, `support2@test.io`, `support3@test.io`.
 
 ## Sécurité
 

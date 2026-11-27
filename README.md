@@ -231,17 +231,48 @@ Architecture **MVC** avec une couche d'accès aux données (les **managers**) :
 │   ├── managers/         # seul point d'accès à la base de données
 │   ├── exceptions.py     # erreurs de saisie (ValidationError)
 │   ├── database.py       # connexion à PostgreSQL à partir du .env
-│   └── security.py       # hachage et vérification des mots de passe (Argon2)
+│   ├── security.py       # hachage et vérification des mots de passe (Argon2)
+│   └── sentry.py         # journalisation Sentry (DSN lu dans le .env)
+├── tests/                # tests unitaires et d'intégration (pytest)
 ├── scripts/              # outillage (à lancer depuis la racine)
 │   ├── init_db.py        # initialisation complète : comptes, base, droits, puis seed
 │   ├── seed.py           # tables, départements, permissions et leurs associations
+│   ├── test_data.py      # données de démonstration (comptes @test.io)
 │   └── check.sh          # vérification qualité : Ruff
 ├── .githooks/pre-push    # lance scripts/check.sh avant chaque git push
-├── pyproject.toml        # configuration de Ruff
+├── pyproject.toml        # configuration de Ruff, pytest et de la couverture
 ├── docs/schema_bdd.png   # schéma de la base de données
 ├── .env.example          # modèle de configuration
 └── requirements.txt
 ```
+
+## Tests
+
+Les tests utilisent **pytest** et la base PostgreSQL configurée dans le `.env` (étape 4
+de l'installation). Chaque test tourne dans une **transaction annulée** à la fin :
+la base n'est jamais modifiée, et les données de test (emails en `@pytest.local`) sont
+créées puis effacées à chaque fois. Le token est écrit dans un dossier temporaire et
+Sentry est remplacé par un faux : rien n'est envoyé.
+
+```bash
+pytest                                 # lancer tous les tests
+pytest --cov                           # avec le rapport de couverture
+pytest --cov --cov-report=html         # rapport détaillé dans htmlcov/index.html
+```
+
+| Fichier | Type | Ce qui est vérifié |
+|---|---|---|
+| `test_validators.py` | unitaire | validations : emails, téléphones, montants, dates, participants, notes |
+| `test_security.py` | unitaire | hachage Argon2, fichier token, JWT (expiré, invalide, autre clé) |
+| `test_sentry.py` | unitaire | démarrage de Sentry, données personnelles exclues, envoi des événements |
+| `test_auth.py` | intégration | login (3 essais, session déjà ouverte), logout, permissions lues en base |
+| `test_user.py` | intégration | création, modification, suppression des collaborateurs, journalisation |
+| `test_client.py` | intégration | lecture, création, modification (ses clients uniquement) |
+| `test_contract.py` | intégration | filtres, création, modification, propriété, journalisation de la signature |
+| `test_event.py` | intégration | filtres, création (contrat signé), modification, association du support |
+| `test_cli.py` | intégration | commandes click, aide, capture des erreurs inattendues |
+
+Couverture actuelle : **94 %** (115 tests).
 
 ## Qualité du code
 

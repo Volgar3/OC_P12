@@ -10,3 +10,16 @@ select = ["E", "W", "F", "I", "B", "N", "UP"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["crm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["crm", "epicevents"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

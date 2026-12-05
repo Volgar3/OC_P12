@@ -62,17 +62,21 @@ cp .env.example .env
 | `DB_OWNER_USER`, `DB_OWNER_PASSWORD` | Compte **propriétaire** de la base, créé par `init_db.py` avec ce mot de passe. Sert uniquement à créer les tables. |
 | `DB_APP_USER`, `DB_APP_PASSWORD` | Compte **applicatif**, créé par `init_db.py` avec ce mot de passe. Utilisé par le CRM, avec des droits limités. |
 | `JWT_SECRET` | Clé secrète qui **signe** les jetons de connexion : un jeton modifié ou fabriqué sans elle est refusé. À générer (voir ci-dessous) et à ne jamais partager. |
+| `DATA_ENCRYPTION_KEY` | Clé qui **chiffre** le nom, l'email et le téléphone des clients en base. À générer (voir ci-dessous). **Ne jamais la perdre** : sans elle, ces données sont illisibles. |
 | `SENTRY_DSN` | Adresse du projet Sentry (sentry.io > *Settings* > *Client Keys (DSN)*). **Facultatif** : vide, la journalisation est désactivée. Secret : ne jamais l'écrire dans le code. |
 | `SENTRY_ENVIRONMENT` | Environnement affiché dans Sentry (`development` par défaut, `production`…). |
 
 Choisissez des mots de passe robustes pour les comptes propriétaire et applicatif :
 c'est `init_db.py` qui crée ces comptes avec les mots de passe que vous inscrivez ici.
 
-Générez ensuite la valeur de `JWT_SECRET` (une longue chaîne aléatoire) et collez-la
+Générez ensuite les valeurs de `JWT_SECRET` et de `DATA_ENCRYPTION_KEY`, et collez-les
 dans le `.env` :
 
 ```bash
+# JWT_SECRET
 python -c "import secrets; print(secrets.token_hex(32))"
+# DATA_ENCRYPTION_KEY
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
 > Le fichier `.env` contient des secrets : il est ignoré par Git et ne doit **jamais**
@@ -178,19 +182,6 @@ tableaux) : la liste des éléments que vous pouvez choisir s'affiche avant la q
 montants, dates `jj/mm/aaaa hh:mm`, nombre de participants…) et redemandée si elle est
 invalide ; en modification, Entrée seule garde la valeur actuelle.
 
-### Données de démonstration (facultatif)
-
-Pour essayer l'application sans tout saisir, ce script ajoute des collaborateurs de
-chaque département, 5 clients, 5 contrats et 5 événements, chacun illustrant un cas
-différent (contrat non signé, événement sans support…) :
-
-```bash
-python -m scripts.test_data            # --reset pour les supprimer et les recréer
-```
-
-Comptes créés (mot de passe `Test1234`) : `gestion@test.io`, `commercial1@test.io`,
-`commercial2@test.io`, `support1@test.io`, `support2@test.io`, `support3@test.io`.
-
 ## Sécurité
 
 - **Moindre privilège** : le CRM se connecte avec un compte qui peut seulement lire et
@@ -262,7 +253,6 @@ Architecture **MVC** avec une couche d'accès aux données (les **managers**) :
 ├── scripts/              # outillage (à lancer depuis la racine)
 │   ├── init_db.py        # initialisation complète : comptes, base, droits, puis seed
 │   ├── seed.py           # tables, départements, permissions et leurs associations
-│   ├── test_data.py      # données de démonstration (comptes @test.io)
 │   └── check.sh          # vérification qualité : Ruff
 ├── .githooks/pre-push    # lance scripts/check.sh avant chaque git push
 ├── pyproject.toml        # configuration de Ruff, pytest et de la couverture

@@ -13,7 +13,15 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    mapped_column,
+    relationship,
+    validates,
+)
+
+from crm.security import EncryptedText, email_index
 
 
 class Base(DeclarativeBase):
@@ -68,9 +76,11 @@ class Client(Base):
     __tablename__ = "clients"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(100))
-    email: Mapped[str] = mapped_column(String(255), unique=True)
-    telephone: Mapped[str] = mapped_column(String(20))
+    # Données personnelles du contact : chiffrées en base (voir crm/security.py)
+    name: Mapped[str] = mapped_column(EncryptedText)
+    email: Mapped[str] = mapped_column(EncryptedText)
+    email_index: Mapped[str] = mapped_column(String(64), unique=True)
+    telephone: Mapped[str] = mapped_column(EncryptedText)
     enterprise_name: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[date] = mapped_column(
         Date,
@@ -84,6 +94,12 @@ class Client(Base):
     commercial_contact_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     commercial_contact: Mapped["User"] = relationship(back_populates="clients")
     contracts: Mapped[list["Contract"]] = relationship(back_populates="client")
+
+    @validates("email")
+    def update_email_index(self, key, email):
+        """Recalcule l'empreinte de recherche à chaque changement d'email."""
+        self.email_index = email_index(email)
+        return email
 
 
 class Contract(Base):
